@@ -1,4 +1,3 @@
-
 """
 ============================================================
   Car Price Prediction - Used Cars
@@ -76,16 +75,18 @@ def eda(df):
     axes[0, 2].set_ylabel("Count")
 
     # 4. Selling Price by Fuel Type
-    fuel_groups = [grp["Selling_Price"].values for _, grp in df.groupby("Fuel_Type")]
-    fuel_labels  = df["Fuel_Type"].unique()
+    fuel_data    = [(name, grp["Selling_Price"].values) for name, grp in df.groupby("Fuel_Type")]
+    fuel_labels  = [name for name, _ in fuel_data]
+    fuel_groups  = [vals for _, vals in fuel_data]
     axes[1, 0].boxplot(fuel_groups, labels=fuel_labels)
     axes[1, 0].set_title("Selling Price by Fuel Type")
     axes[1, 0].set_xlabel("Fuel Type")
     axes[1, 0].set_ylabel("Selling Price")
 
     # 5. Selling Price by Transmission
-    trans_groups = [grp["Selling_Price"].values for _, grp in df.groupby("Transmission")]
-    trans_labels  = df["Transmission"].unique()
+    trans_data   = [(name, grp["Selling_Price"].values) for name, grp in df.groupby("Transmission")]
+    trans_labels = [name for name, _ in trans_data]
+    trans_groups = [vals for _, vals in trans_data]
     axes[1, 1].boxplot(trans_groups, labels=trans_labels)
     axes[1, 1].set_title("Selling Price by Transmission")
     axes[1, 1].set_xlabel("Transmission")
@@ -115,14 +116,12 @@ def preprocess(df):
     df.drop(columns=["Car_Name", "Year"], inplace=True)
 
     # Label encode categorical columns
-    le = LabelEncoder()
+    print("\nEncoding Reference (LabelEncoder sorts classes alphabetically):")
     for col in ["Fuel_Type", "Selling_type", "Transmission"]:
+        le = LabelEncoder()
         df[col] = le.fit_transform(df[col].astype(str))
-
-    print("\nEncoding Reference:")
-    print("  Fuel_Type    -> Diesel=0, CNG=1, Petrol=2")
-    print("  Selling_type  -> Dealer=0, Individual=1")
-    print("  Transmission -> Automatic=0, Manual=1")
+        mapping = {cls: int(i) for i, cls in enumerate(le.classes_)}
+        print(f"  {col:<13}-> {mapping}")
     print(f"\nProcessed shape: {df.shape}")
     print(df.head())
     return df
@@ -252,7 +251,7 @@ def plot_feature_importance(rf_model, feature_names):
 def predict_new(model, scaler, feature_names):
     """
     Encoding guide:
-        Fuel_Type    : Diesel=0, CNG=1, Petrol=2
+        Fuel_Type    : CNG=0, Diesel=1, Petrol=2
         Seller_Type  : Dealer=0, Individual=1
         Transmission : Automatic=0, Manual=1
     Edit values below for your car.
@@ -264,7 +263,7 @@ def predict_new(model, scaler, feature_names):
         "Seller_Type"  : 0,       # Dealer
         "Transmission" : 1,       # Manual
         "Owner"        : 0,
-        "Car_Age"      : 6        # 2024 - 2018
+        "Car_Age"      : 10       # 2024 - 2014 (Ritz, as in row 0 of the data)
     }])
     new_car=new_car.rename(columns={
         "Kms_Driven":"Driven_kms",
